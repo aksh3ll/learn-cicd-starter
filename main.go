@@ -3,14 +3,16 @@ package main
 import (
 	"database/sql"
 	"embed"
+	"github.com/go-chi/chi"
+	"github.com/go-chi/cors"
+	"github.com/joho/godotenv"
 	"io"
 	"log"
 	"net/http"
 	"os"
-
-	"github.com/go-chi/chi"
-	"github.com/go-chi/cors"
-	"github.com/joho/godotenv"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/bootdotdev/learn-cicd-starter/internal/database"
 
@@ -30,9 +32,12 @@ func main() {
 		log.Printf("warning: assuming default configuration. .env unreadable: %v", err)
 	}
 
-	port := os.Getenv("PORT")
+	port := strings.ReplaceAll(strings.ReplaceAll(os.Getenv("PORT"), "\n", ""), "\r", "")
 	if port == "" {
 		log.Fatal("PORT environment variable is not set")
+	}
+	if _, err := strconv.Atoi(port); err != nil {
+		log.Fatalf("PORT environment variable must be a number: %v", err)
 	}
 
 	apiCfg := apiConfig{}
@@ -89,8 +94,11 @@ func main() {
 
 	router.Mount("/v1", v1Router)
 	srv := &http.Server{
-		Addr:    ":" + port,
-		Handler: router,
+		Addr:           ":" + port,
+		Handler:        router,
+		ReadTimeout:    10 * time.Second,
+		WriteTimeout:   10 * time.Second,
+		MaxHeaderBytes: 1 << 20,
 	}
 
 	log.Printf("Serving on port: %s\n", port)
